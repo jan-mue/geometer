@@ -37,7 +37,7 @@ urls.Source = "https://github.com/jan-mue/geometer"
 
 [dependency-groups]
 dev = [
-    "coverage==7.16.2",
+    "coverage==7.17.5",
     "mypy==2.4.1",
     "pytest==9.2.0",
 ]
