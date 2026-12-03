@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Generic, Literal, TypeVar, cast
+from typing import TYPE_CHECKING, Generic, Literal, Self, TypeVar, cast, overload
 
 import numpy as np
 import numpy.typing as npt
-from typing_extensions import Self, overload, override
+from typing_extensions import override
 
 if TYPE_CHECKING:
     from typing_extensions import Unpack
@@ -173,30 +173,30 @@ def _divide_by_power_of_two(
 
 
 @overload
-def join(*args: Unpack[tuple[Point, Point]], _check_dependence: bool = ..., _normalize_result: bool = ...) -> Line: ...
+def join(*args: *tuple[Point, Point], _check_dependence: bool = ..., _normalize_result: bool = ...) -> Line: ...
 
 
 @overload
 def join(
-    *args: Unpack[tuple[PointCollection, PointTensor]], _check_dependence: bool = ..., _normalize_result: bool = ...
+    *args: *tuple[PointCollection, PointTensor], _check_dependence: bool = ..., _normalize_result: bool = ...
 ) -> LineCollection: ...
 
 
 @overload
 def join(
-    *args: Unpack[tuple[PointTensor, PointCollection]], _check_dependence: bool = ..., _normalize_result: bool = ...
+    *args: *tuple[PointTensor, PointCollection], _check_dependence: bool = ..., _normalize_result: bool = ...
 ) -> LineCollection: ...
 
 
 @overload
 def join(
-    *args: Unpack[tuple[PointTensor, PointTensor]], _check_dependence: bool = ..., _normalize_result: bool = ...
+    *args: *tuple[PointTensor, PointTensor], _check_dependence: bool = ..., _normalize_result: bool = ...
 ) -> LineTensor: ...
 
 
 @overload
 def join(
-    *args: Unpack[tuple[Point, Point, Point]],
+    *args: *tuple[Point, Point, Point],
     _check_dependence: bool = ...,
     _normalize_result: bool = ...,
 ) -> Plane: ...
@@ -204,7 +204,7 @@ def join(
 
 @overload
 def join(
-    *args: Unpack[tuple[PointCollection, PointTensor, PointTensor]],
+    *args: *tuple[PointCollection, PointTensor, PointTensor],
     _check_dependence: bool = ...,
     _normalize_result: bool = ...,
 ) -> PlaneCollection: ...
@@ -212,7 +212,7 @@ def join(
 
 @overload
 def join(
-    *args: Unpack[tuple[PointTensor, PointCollection, PointTensor]],
+    *args: *tuple[PointTensor, PointCollection, PointTensor],
     _check_dependence: bool = ...,
     _normalize_result: bool = ...,
 ) -> PlaneCollection: ...
@@ -220,7 +220,7 @@ def join(
 
 @overload
 def join(
-    *args: Unpack[tuple[PointTensor, PointTensor, PointCollection]],
+    *args: *tuple[PointTensor, PointTensor, PointCollection],
     _check_dependence: bool = ...,
     _normalize_result: bool = ...,
 ) -> PlaneCollection: ...
@@ -228,7 +228,7 @@ def join(
 
 @overload
 def join(
-    *args: Unpack[tuple[Point, Line]],
+    *args: *tuple[Point, Line],
     _check_dependence: bool = ...,
     _normalize_result: bool = ...,
 ) -> Plane: ...
@@ -236,7 +236,7 @@ def join(
 
 @overload
 def join(
-    *args: Unpack[tuple[Line, Point]],
+    *args: *tuple[Line, Point],
     _check_dependence: bool = ...,
     _normalize_result: bool = ...,
 ) -> Plane: ...
@@ -244,7 +244,7 @@ def join(
 
 @overload
 def join(
-    *args: Unpack[tuple[PointCollection, LineTensor]],
+    *args: *tuple[PointCollection, LineTensor],
     _check_dependence: bool = ...,
     _normalize_result: bool = ...,
 ) -> PlaneCollection: ...
@@ -252,7 +252,7 @@ def join(
 
 @overload
 def join(
-    *args: Unpack[tuple[LineTensor, PointCollection]],
+    *args: *tuple[LineTensor, PointCollection],
     _check_dependence: bool = ...,
     _normalize_result: bool = ...,
 ) -> PlaneCollection: ...
@@ -260,7 +260,7 @@ def join(
 
 @overload
 def join(
-    *args: Unpack[tuple[PointTensor, LineCollection]],
+    *args: *tuple[PointTensor, LineCollection],
     _check_dependence: bool = ...,
     _normalize_result: bool = ...,
 ) -> PlaneCollection: ...
@@ -268,7 +268,7 @@ def join(
 
 @overload
 def join(
-    *args: Unpack[tuple[LineCollection, PointTensor]],
+    *args: *tuple[LineCollection, PointTensor],
     _check_dependence: bool = ...,
     _normalize_result: bool = ...,
 ) -> PlaneCollection: ...
@@ -276,7 +276,7 @@ def join(
 
 @overload
 def join(
-    *args: Unpack[tuple[LineTensor, PointTensor | LineTensor]],
+    *args: *tuple[LineTensor, PointTensor | LineTensor],
     _check_dependence: bool = ...,
     _normalize_result: bool = ...,
 ) -> PlaneTensor: ...
@@ -284,7 +284,7 @@ def join(
 
 @overload
 def join(
-    *args: Unpack[tuple[PointTensor | LineTensor, LineTensor]],
+    *args: *tuple[PointTensor | LineTensor, LineTensor],
     _check_dependence: bool = ...,
     _normalize_result: bool = ...,
 ) -> PlaneTensor: ...
@@ -323,19 +323,19 @@ def meet(*args: LineTensor, _check_dependence: bool = ..., _normalize_result: bo
 
 @overload
 def meet(
-    *args: Unpack[tuple[SubspaceTensor, LineTensor]], _check_dependence: bool = ..., _normalize_result: bool = ...
+    *args: *tuple[SubspaceTensor, LineTensor], _check_dependence: bool = ..., _normalize_result: bool = ...
 ) -> PointTensor: ...
 
 
 @overload
 def meet(
-    *args: Unpack[tuple[LineTensor, SubspaceTensor]], _check_dependence: bool = ..., _normalize_result: bool = ...
+    *args: *tuple[LineTensor, SubspaceTensor], _check_dependence: bool = ..., _normalize_result: bool = ...
 ) -> PointTensor: ...
 
 
 @overload
 def meet(
-    *args: Unpack[tuple[PlaneTensor, PlaneTensor]], _check_dependence: bool = ..., _normalize_result: bool = ...
+    *args: *tuple[PlaneTensor, PlaneTensor], _check_dependence: bool = ..., _normalize_result: bool = ...
 ) -> LineTensor: ...
 
 
@@ -507,10 +507,10 @@ class PointTensor(PointLikeTensor, ABC):
         return f"PointCollection({self.normalized_array.tolist()})"
 
     @overload
-    def join(self, *others: Unpack[tuple[PointTensor]]) -> LineTensor: ...
+    def join(self, *others: *tuple[PointTensor]) -> LineTensor: ...
 
     @overload
-    def join(self, *others: Unpack[tuple[PointTensor, PointTensor]]) -> PlaneTensor: ...
+    def join(self, *others: *tuple[PointTensor, PointTensor]) -> PlaneTensor: ...
 
     @overload
     def join(self, *others: LineTensor) -> PlaneTensor: ...

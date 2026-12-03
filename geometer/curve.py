@@ -3,12 +3,12 @@ from __future__ import annotations
 import math
 from abc import ABC
 from itertools import combinations
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, cast, overload
 
 import numpy as np
 import numpy.typing as npt
 from numpy.lib.scimath import sqrt as csqrt
-from typing_extensions import overload, override
+from typing_extensions import override
 
 from geometer.base import (
     EQ_TOL_ABS,
