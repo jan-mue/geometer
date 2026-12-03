@@ -3,11 +3,11 @@ from __future__ import annotations
 from abc import ABC
 from collections.abc import Callable, Iterable, Iterator, Sequence, Sized
 from itertools import permutations
-from typing import TYPE_CHECKING, Any, ClassVar, Generic, Literal
+from typing import TYPE_CHECKING, Any, ClassVar, Generic, Literal, overload
 
 import numpy as np
 import numpy.typing as npt
-from typing_extensions import TypeVar, Unpack, overload, override
+from typing_extensions import TypeVar, Unpack, override
 
 from geometer.exceptions import IncompatibleShapeError, TensorComputationError
 from geometer.utils import (
@@ -21,7 +21,7 @@ from geometer.utils import (
 from geometer.utils.ops_dispatch import maybe_dispatch_ufunc_to_dunder_op
 
 if TYPE_CHECKING:
-    from typing_extensions import Self
+    from typing import Self
 
     from geometer.transformation import Transformation, TransformationCollection, TransformationTensor
     from geometer.utils.typing import NDArrayParameters, NumericalArray, NumericalDType, Shape, TensorIndex

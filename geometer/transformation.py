@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 from abc import ABC
-from typing import TYPE_CHECKING, Literal, TypeVar
+from typing import TYPE_CHECKING, Literal, TypeVar, overload
 
 import numpy as np
 import numpy.typing as npt
-from typing_extensions import overload, override
+from typing_extensions import override
 
 from geometer.base import (
     BoundTensor,
