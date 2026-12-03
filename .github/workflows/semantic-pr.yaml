@@ -1,13 +1,9 @@
 name: Semantic PR Check
 on:
-  # pull_request_target is safe here because:
-  # 1. No PR code is checked out
-  # 2. Only validates PR title (no code execution from PR)
-  # 3. Minimal permissions (pull-requests: read)
-  # zizmor: ignore[dangerous-triggers]
-  pull_request_target:
+  pull_request:
     types:
       - opened
+      - reopened
       - edited
       - synchronize
 
