@@ -37,7 +37,7 @@ jobs:
 
       - name: Run tests with pytest
         run: |
-          uv run --no-sync coverage run -m pytest tests
+          uv run --no-sync coverage run -m pytest tests/unit
           uv run --no-sync coverage xml
 
       - name: Upload coverage to Codecov
