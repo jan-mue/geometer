@@ -109,7 +109,7 @@ def test_segment_collection_intersect_2d(benchmark: BenchmarkFixture, rng: Gener
 def test_polygon_collection_area(benchmark: BenchmarkFixture, rng: Generator) -> None:
     polygons = PolygonCollection(rng.random((100, 8, 3)))
 
-    def run() -> object:
+    def run() -> npt.NDArray[np.float64]:
         return polygons.area
 
     benchmark(run)

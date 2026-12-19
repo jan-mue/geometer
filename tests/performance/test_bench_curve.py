@@ -26,7 +26,7 @@ def test_conic_from_foci(benchmark: BenchmarkFixture) -> None:
 def test_conic_foci(benchmark: BenchmarkFixture) -> None:
     conic = Conic.from_foci(Point(1, 2), Point(2, 1), Point(0, 3))
 
-    def run() -> object:
+    def run() -> tuple[Point, Point] | tuple[Point]:
         return conic.foci
 
     benchmark(run)
