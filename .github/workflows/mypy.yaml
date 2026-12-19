@@ -41,4 +41,4 @@ jobs:
             ${{ runner.os }}-mypy-
 
       - name: Run mypy
-        run: uv run --no-sync mypy geometer tests benchmarks
+        run: uv run --no-sync mypy geometer tests

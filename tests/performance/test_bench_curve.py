@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from geometer import Circle, Conic, Line, LineCollection, Point, PointCollection, Sphere
+from geometer import Circle, Conic, Ellipse, Line, LineCollection, Point, PointCollection, Sphere
 
 if TYPE_CHECKING:
     from numpy.random import Generator
@@ -41,6 +41,13 @@ def test_circle_intersect_line(benchmark: BenchmarkFixture) -> None:
     c = Circle(Point(0, 1), 2)
     l = Line(Point(-1, 1), Point(1, 2))
     result = benchmark(c.intersect, l)
+    assert len(result) == 2
+
+
+def test_ellipse_intersect_line(benchmark: BenchmarkFixture) -> None:
+    ellipse = Ellipse(Point(0, 0), 2, 1)
+    l = Line(Point(-3, 0), Point(3, 1))
+    result = benchmark(ellipse.intersect, l)
     assert len(result) == 2
 
 

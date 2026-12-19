@@ -43,6 +43,12 @@ def test_parallel_and_perpendicular_2d(benchmark: BenchmarkFixture) -> None:
     benchmark(run)
 
 
+def test_join_points_3d(benchmark: BenchmarkFixture) -> None:
+    p, q = Point(1, 1, 0), Point(2, 1, 0)
+    result = benchmark(join, p, q)
+    assert result == Line(p, q)
+
+
 def test_join_three_points_3d(benchmark: BenchmarkFixture) -> None:
     p1, p2, p3 = Point(1, 1, 0), Point(2, 1, 0), Point(3, 4, 0)
     result = benchmark(join, p1, p2, p3)

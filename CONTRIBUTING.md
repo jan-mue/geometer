@@ -47,24 +47,24 @@ Geometer uses [uv](https://astral.sh/blog/uv/) for managing dependencies. To set
 
 ## Running Tests
 
-Geometer uses `pytest` for testing. To run the test suite:
+Geometer uses `pytest` for testing. To run the unit test suite:
 
 ```bash
-uv run pytest
+uv run pytest tests/unit
 ```
 
 Ensure that all tests pass before submitting your changes.
 
 ## Running Benchmarks
 
-Performance-critical operations are covered by benchmarks in the `benchmarks` directory.
+Performance-critical operations are covered by benchmarks in the `tests/performance` directory.
 They use [pytest-codspeed](https://codspeed.io/docs/reference/pytest-codspeed) and run on every pull request
 with [CodSpeed](https://app.codspeed.io/jan-mue/geometer), which reports performance changes on the pull request.
 
 To run the benchmarks locally:
 
 ```bash
-uv run pytest benchmarks --codspeed
+uv run pytest tests/performance --codspeed
 ```
 
 ## Code Style and Linting
