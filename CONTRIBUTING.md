@@ -7,6 +7,7 @@ Thank you for your interest in contributing to **geometer**! This project is a P
 * [Getting Started](#getting-started)
 * [Installing Dependencies](#installing-dependencies)
 * [Running Tests](#running-tests)
+* [Running Benchmarks](#running-benchmarks)
 * [Code Style and Linting](#code-style-and-linting)
 * [Submitting Changes](#submitting-changes)
 * [Additional Resources](#additional-resources)
@@ -53,6 +54,18 @@ uv run pytest
 ```
 
 Ensure that all tests pass before submitting your changes.
+
+## Running Benchmarks
+
+Performance-critical operations are covered by benchmarks in the `benchmarks` directory.
+They use [pytest-codspeed](https://codspeed.io/docs/reference/pytest-codspeed) and run on every pull request
+with [CodSpeed](https://app.codspeed.io/jan-mue/geometer), which reports performance changes on the pull request.
+
+To run the benchmarks locally:
+
+```bash
+uv run pytest benchmarks --codspeed
+```
 
 ## Code Style and Linting
 

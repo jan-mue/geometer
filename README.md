@@ -6,6 +6,7 @@
 [![tests](https://github.com/jan-mue/geometer/actions/workflows/tests.yaml/badge.svg)](https://github.com/jan-mue/geometer/actions)
 [![docs](https://readthedocs.org/projects/geometer/badge/?version=latest)](https://geometer.readthedocs.io/en/latest/?badge=latest)
 [![codecov](https://codecov.io/github/jan-mue/geometer/coverage.svg?branch=master)](https://codecov.io/github/jan-mue/geometer)
+[![CodSpeed](https://img.shields.io/endpoint?url=https://codspeed.io/badge.json)](https://app.codspeed.io/jan-mue/geometer?utm_source=badge)
 [![black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
 
 Geometer is a geometry library for Python that uses projective geometry and numpy for fast geometric computation.

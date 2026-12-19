@@ -40,6 +40,7 @@ dev = [
     "coverage==7.18.0",
     "mypy==2.4.1",
     "pytest==9.2.0",
+    "pytest-codspeed==5.1.0",
 ]
 docs = [
     "sphinx==8.2.3",
@@ -115,6 +116,7 @@ lint.ignore = [
     "TC006",   # Add quotes to type expression in `typing.cast()`
 ]
 lint.per-file-ignores."__init__.py" = [ "F401" ]
+lint.per-file-ignores."benchmarks/**" = [ "D", "S101" ]
 lint.per-file-ignores."tests/**" = [ "D", "S101" ]
 lint.unfixable = []
 lint.flake8-tidy-imports.ban-relative-imports = "all"
