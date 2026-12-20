@@ -158,7 +158,8 @@ class QuadricTensor(ProjectiveTensor, ABC):
     @property
     def is_degenerate(self) -> npt.NDArray[np.bool_]:
         """True if the quadric is degenerate."""
-        return np.isclose(det(self.array), 0, atol=EQ_TOL_ABS)
+        result: npt.NDArray[np.bool_] = np.isclose(det(self.array), 0, atol=EQ_TOL_ABS)
+        return result
 
     @property
     def components(self) -> list[Point | PointCollection] | list[Line | LineCollection] | list[Plane | PlaneCollection]:
@@ -407,7 +408,7 @@ class Conic(Quadric):
         bc = adjugate([np.ones(3), b.array, c.array])[:, 0]
 
         matrix = outer(ac, bd) - cr * outer(ad, bc)
-        matrix += matrix.T  # type: ignore[arg-type]
+        matrix += matrix.T
 
         return cls(matrix, normalize_matrix=True)
 
@@ -569,7 +570,8 @@ class Circle(Ellipse):
     def radius(self) -> float:
         """The radius of the circle."""
         c = self.array[:2, 2] / self.array[0, 0]
-        return np.sqrt(c.dot(c) - self.array[2, 2] / self.array[0, 0])
+        radius: float = np.sqrt(c.dot(c) - self.array[2, 2] / self.array[0, 0])
+        return radius
 
     @property
     def lie_coordinates(self) -> np.ndarray:
@@ -595,7 +597,8 @@ class Circle(Ellipse):
         p1 = self.lie_coordinates
         p2 = other.lie_coordinates
 
-        return np.arccos(np.vdot(p1, p2))
+        angle: float = np.arccos(np.vdot(p1, p2))
+        return angle
 
     @property
     def area(self) -> float:
@@ -638,11 +641,13 @@ class Sphere(Quadric):
     def radius(self) -> float:
         """The radius of the sphere."""
         c = self.array[:-1, -1] / self.array[0, 0]
-        return np.sqrt(c.dot(c) - self.array[-1, -1] / self.array[0, 0])
+        radius: float = np.sqrt(c.dot(c) - self.array[-1, -1] / self.array[0, 0])
+        return radius
 
     @staticmethod
     def _alpha(n: int) -> float:
-        return math.pi ** (n / 2) / math.gamma(n / 2 + 1)
+        alpha: float = math.pi ** (n / 2) / math.gamma(n / 2 + 1)
+        return alpha
 
     @property
     def volume(self) -> float:
@@ -707,7 +712,7 @@ class Cone(Quadric):
             a = angle(axis, new_axis)
             e = axis.join(new_axis)
             t = rotation(a, axis=Point(*e.array[:3]))  # type: ignore[arg-type]
-            t = translation(v) * t * translation(-v)  # type: ignore[assignment]
+            t = translation(v) * t * translation(-v)
             m = t.array.T.dot(m).dot(t.array)
 
         kwargs["normalize_matrix"] = True

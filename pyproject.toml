@@ -133,7 +133,6 @@ expand_tables = [ "tool.coverage.report", "tool.hatch.build", "tool.hatch.versio
 
 [tool.mypy]
 disallow_any_generics = false  # TODO
-warn_return_any = false  # TODO
 disable_error_code = [
     "override",
 ]

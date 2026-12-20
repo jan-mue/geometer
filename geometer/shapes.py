@@ -30,7 +30,7 @@ from geometer.utils import det, distinct, is_multiple, matmul, matvec
 if TYPE_CHECKING:
     from typing_extensions import Unpack
 
-    from geometer.utils.typing import NDArrayParameters, PolytopeParameters, TensorIndex
+    from geometer.utils.typing import NDArrayParameters, NumericalArray, PolytopeParameters, TensorIndex
 
 
 class PolytopeTensor(PointLikeTensor, ABC):
@@ -283,7 +283,8 @@ class SegmentTensor(PolytopeTensor):
         y = w_r**2 + w_i**2
         x_zero = np.isclose(x, 0, atol=EQ_TOL_ABS)
         y_zero = np.isclose(y, 0, atol=EQ_TOL_ABS)
-        return result & (~x_zero | ~y_zero) & (x + tol >= 0) & (x <= y + tol)
+        contains: npt.NDArray[np.bool_] = result & (~x_zero | ~y_zero) & (x + tol >= 0) & (x <= y + tol)
+        return contains
 
     def intersect(
         self, other: LineTensor | PlaneTensor | SegmentTensor | PolygonTensor | Polyhedron
@@ -376,7 +377,8 @@ class Simplex(Polytope):
         n, k = points.shape
 
         if n == k:
-            return 1 / math.factorial(n - 1) * abs(det(points))  # type: ignore[operator]
+            result: float = 1 / math.factorial(n - 1) * abs(det(points))
+            return result
 
         indices = np.triu_indices(n)
         distances = points[indices[0]] - points[indices[1]]
@@ -387,7 +389,8 @@ class Simplex(Polytope):
         m[-1, :-1] = 1
         m[:-1, -1] = 1
 
-        return np.sqrt((-1) ** n / (math.factorial(n - 1) ** 2 * 2 ** (n - 1)) * det(m))
+        volume: float = np.sqrt((-1) ** n / (math.factorial(n - 1) ** 2 * 2 ** (n - 1)) * det(m))
+        return volume
 
 
 class PolygonTensor(PolytopeTensor):
@@ -501,7 +504,7 @@ class PolygonTensor(PolytopeTensor):
             intersections.array, v2, atol=EQ_TOL_ABS, rtol=EQ_TOL_REL, axis=-1
         )
 
-        result = edges.contains(intersections)
+        result: npt.NDArray[np.bool_] = edges.contains(intersections)
         result &= rays.contains(intersections)
         result &= ~ray_edges & ~v1_intersections & ~v2_intersections
         result = np.sum(result, axis=-1) % 2 == 1
@@ -522,6 +525,7 @@ class PolygonTensor(PolytopeTensor):
         if self.dim == 2:
             return list(distinct(self.edges.intersect(other)))
 
+        points: list[PointTensor]
         if isinstance(other, SegmentTensor):
             try:
                 result = self._plane.meet(other._line)
@@ -529,25 +533,29 @@ class PolygonTensor(PolytopeTensor):
                 if isinstance(other, SegmentTensor):
                     other = cast(SegmentTensor, other[~e.dependent_values])
                 result = cast(PlaneTensor, self._plane[~e.dependent_values]).meet(other._line)
-                return list(  # type: ignore[call-overload]
+                points = list(  # type: ignore[call-overload]
                     result[
                         PolygonCollection.from_tensor(self[~e.dependent_values]).contains(result)  # type: ignore[arg-type]
                         & other.contains(result)
                     ]
                 )
+                return points
             else:
-                return list(result[self.contains(result) & other.contains(result)])  # type: ignore[call-overload]
+                points = list(result[self.contains(result) & other.contains(result)])  # type: ignore[call-overload]
+                return points
         try:
             result = self._plane.meet(other)
         except LinearDependenceError as e:
             if other.free_indices > 0:
                 other = cast(LineTensor | SegmentTensor, other[~e.dependent_values])
             result = cast(PlaneTensor, self._plane[~e.dependent_values]).meet(other)  # type: ignore[arg-type]
-            return list(result[PolygonCollection.from_tensor(self[~e.dependent_values]).contains(result)])  # type: ignore[arg-type, call-overload]
+            points = list(result[PolygonCollection.from_tensor(self[~e.dependent_values]).contains(result)])  # type: ignore[arg-type, call-overload]
+            return points
         else:
-            return list(result[self.contains(result)])  # type: ignore[call-overload]
+            points = list(result[self.contains(result)])  # type: ignore[call-overload]
+            return points
 
-    def _normalized_projection(self) -> np.ndarray:
+    def _normalized_projection(self) -> NumericalArray:
         points = self.array
 
         if self.dim > 2:
@@ -623,7 +631,7 @@ class RegularPolygon(Polygon):
         vertices = []
         for i in range(n):
             t = rotation(2 * np.pi * i / n, axis=axis)
-            t = translation(center) * t * translation(-center)  # type: ignore[assignment]
+            t = translation(center) * t * translation(-center)
             vertices.append(t * vertex)
 
         super().__init__(*vertices, **kwargs)
@@ -672,12 +680,16 @@ class Triangle(Polygon, Simplex):
 
         # TODO: vectorize
 
+        a: NumericalArray
+        b: NumericalArray
+        c: NumericalArray
+        p: NumericalArray
         a, b, c, p = np.broadcast_arrays(*self.array, other.array)
 
         lambda1 = det(np.stack([p, b, c], axis=-2))
         lambda2 = det(np.stack([a, p, c], axis=-2))
 
-        result = (lambda1 <= 0) == (lambda2 <= 0)
+        result: npt.NDArray[np.bool_] = (lambda1 <= 0) == (lambda2 <= 0)
 
         if not np.any(result):
             return result

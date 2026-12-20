@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from abc import ABC
-from typing import TYPE_CHECKING, Literal, TypeVar, overload
+from typing import TYPE_CHECKING, Literal, Self, TypeVar, overload
 
 import numpy as np
 import numpy.typing as npt
@@ -173,7 +173,7 @@ def reflection(axis: Subspace) -> Transformation:
     x = base[ind, :-1] / base[ind, -1]
     x = Point(*x)
 
-    return translation(x) * p * translation(-x)  # type: ignore[return-value]
+    return translation(x) * p * translation(-x)
 
 
 class TransformationTensor(ProjectiveTensor, ABC):
@@ -218,7 +218,7 @@ class TransformationTensor(ProjectiveTensor, ABC):
         raise NotImplementedError(f"Object of type {type(other)} cannot be transformed.")
 
     @overload
-    def __mul__(self, other: TransformationTensor) -> TransformationTensor: ...
+    def __mul__(self, other: TransformationTensor) -> Self: ...
 
     @overload
     def __mul__(self, other: T) -> T: ...

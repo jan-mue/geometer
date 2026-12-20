@@ -170,7 +170,7 @@ def test_angle_bisectors() -> None:
     l = LineCollection(p1, p2)  # type: ignore[assignment]
     m = LineCollection(p1, p3)  # type: ignore[assignment]
     q, r = angle_bisectors(l, m)
-    assert all(is_perpendicular(q, r))
+    assert np.all(is_perpendicular(q, r))
     assert np.allclose(angle(l, q), angle(q, m))
 
 
@@ -178,12 +178,12 @@ def test_is_cocircular() -> None:
     p = Point(0, 1)
     t = rotation(np.pi / 3)
 
-    assert is_cocircular(p, t * p, t * t * p, t * t * t * p)  # type: ignore[arg-type]
+    assert is_cocircular(p, t * p, t * t * p, t * t * t * p)
 
-    p = PointCollection([(0, 1), (1, 0)], homogenize=True)  # type: ignore[assignment]
+    p_collection = PointCollection([(0, 1), (1, 0)], homogenize=True)
     t = rotation(np.pi / 3)
 
-    assert all(is_cocircular(p, t * p, t * t * p, t * t * t * p))  # type: ignore[arg-type]
+    assert all(is_cocircular(p_collection, t * p_collection, t * t * p_collection, t * t * t * p_collection))
 
 
 def test_is_coplanar() -> None:
@@ -218,13 +218,13 @@ def test_is_perpendicular() -> None:
     e2 = Plane(p1, p2, Point(0, 0, 1))
     assert is_perpendicular(e1, e2)
 
-    l = LineCollection([(0, 1, 0), (0, 1, 0)])  # type: ignore[assignment]
-    m = LineCollection([(1, 0, 0), (1, -1, 0)])  # type: ignore[assignment]
-    assert list(is_perpendicular(l, m)) == [True, False]
+    l_collection = LineCollection([(0, 1, 0), (0, 1, 0)])
+    m_collection = LineCollection([(1, 0, 0), (1, -1, 0)])
+    assert list(is_perpendicular(l_collection, m_collection)) == [True, False]
 
-    e1 = PlaneCollection([(0, 0, 1, 0), (1, 0, 0, 0)])  # type: ignore[assignment]
-    e2 = PlaneCollection([(0, 1, 0, 0), (0, 0, 1, 0)])  # type: ignore[assignment]
-    assert all(is_perpendicular(e1, e2))
+    e1_collection = PlaneCollection([(0, 0, 1, 0), (1, 0, 0, 0)])
+    e2_collection = PlaneCollection([(0, 1, 0, 0), (0, 0, 1, 0)])
+    assert all(is_perpendicular(e1_collection, e2_collection))
 
 
 def test_pappos() -> None:
