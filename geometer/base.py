@@ -535,7 +535,8 @@ class TensorCollection(Tensor, Generic[TensorT], Sized, Iterable[TensorT]):
     @property
     def size(self) -> npt.NDArray[np.int_]:
         """The number of tensors in the tensor collection, i.e. the product of the size of all collection axes."""
-        return np.prod([self.shape[i] for i in range(self.free_indices)], dtype=int)
+        size: npt.NDArray[np.int_] = np.prod([self.shape[i] for i in range(self.free_indices)], dtype=int)
+        return size
 
     @overload
     def __getitem__(self, index: int | np.int_) -> TensorT: ...

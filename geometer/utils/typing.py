@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 from numbers import Number
-from typing import TYPE_CHECKING, Literal, TypedDict
+from typing import TYPE_CHECKING, Literal, TypedDict, TypeVar
 
 import numpy as np
 from numpy import typing as npt
@@ -43,3 +43,9 @@ NumericalDType: TypeAlias = np.dtype[NumericalScalarType]
 NumericalArray: TypeAlias = npt.NDArray[NumericalScalarType]
 ScalarNumericalArray: TypeAlias = np.ndarray[tuple[()], NumericalDType]
 NumericalScalar: TypeAlias = Number | np.number | np.bool_ | ScalarNumericalArray
+
+ShapeT = TypeVar("ShapeT", bound=Shape)
+Shape2T = TypeVar("Shape2T", bound=tuple[int, int, *tuple[int, ...]])
+Shape3T = TypeVar("Shape3T", bound=tuple[int, int, int, *tuple[int, ...]])
+DTypeT = TypeVar("DTypeT", bound=NumericalDType)
+ScalarT = TypeVar("ScalarT", bound=np.number)

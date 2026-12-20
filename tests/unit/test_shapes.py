@@ -471,6 +471,19 @@ class TestSegmentCollection:
 
 
 class TestPolygonCollection:
+    def test_intersect(self) -> None:
+        polygons = PolygonCollection(
+            [
+                Polygon(Point(0, 0, 0), Point(2, 0, 0), Point(2, 2, 0), Point(0, 2, 0)),
+                Polygon(Point(0, 0, 1), Point(2, 0, 1), Point(2, 2, 1), Point(0, 2, 1)),
+            ]
+        )
+        segments = SegmentCollection(
+            PointCollection([Point(-1, 1, 0), Point(-1, 1, 0.5)]),
+            PointCollection([Point(3, 1, 0), Point(3, 1, 1.5)]),
+        )
+        assert polygons.intersect(segments) == [Point(1, 1, 1)]
+
     def test_equal(self, rng: np.random.Generator) -> None:
         points = rng.random((60, 50, 3))
 

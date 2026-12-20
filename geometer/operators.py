@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, cast, overload
 
 import numpy as np
 import numpy.typing as npt
@@ -11,8 +11,10 @@ from geometer.exceptions import NotCollinear, NotConcurrent
 from geometer.point import (
     I,
     J,
+    Line,
     LineCollection,
     LineTensor,
+    Plane,
     PlaneCollection,
     PlaneTensor,
     Point,
@@ -30,13 +32,43 @@ if TYPE_CHECKING:
     from geometer.shapes import PolytopeTensor
 
 
+@overload
+def crossratio(
+    a: Point | Line | Plane,
+    b: Point | Line | Plane,
+    c: Point | Line | Plane,
+    d: Point | Line | Plane,
+    from_point: Point | None = None,
+) -> np.number: ...
+
+
+@overload
+def crossratio(
+    a: PointCollection | LineCollection | PlaneCollection,
+    b: PointCollection | LineCollection | PlaneCollection,
+    c: PointCollection | LineCollection | PlaneCollection,
+    d: PointCollection | LineCollection | PlaneCollection,
+    from_point: PointCollection | None = None,
+) -> npt.NDArray[np.number]: ...
+
+
+@overload
 def crossratio(
     a: PointTensor | SubspaceTensor,
     b: PointTensor | SubspaceTensor,
     c: PointTensor | SubspaceTensor,
     d: PointTensor | SubspaceTensor,
     from_point: PointTensor | None = None,
-) -> np.ndarray:
+) -> npt.NDArray[np.number] | np.number: ...
+
+
+def crossratio(
+    a: PointTensor | SubspaceTensor,
+    b: PointTensor | SubspaceTensor,
+    c: PointTensor | SubspaceTensor,
+    d: PointTensor | SubspaceTensor,
+    from_point: PointTensor | None = None,
+) -> npt.NDArray[np.number] | np.number:
     """Calculates the cross ratio of points or lines.
 
     Args:
@@ -109,10 +141,10 @@ def crossratio(
         a, b, c, d = np.broadcast_arrays(a.array, b.array, c.array, d.array)  # type: ignore[assignment]
         o = []
 
-    ac = det(np.stack([*o, a, c], axis=-2))
-    bd = det(np.stack([*o, b, d], axis=-2))
-    ad = det(np.stack([*o, a, d], axis=-2))
-    bc = det(np.stack([*o, b, c], axis=-2))
+    ac: npt.NDArray[np.number] | np.number = det(np.stack([*o, a, c], axis=-2))
+    bd: npt.NDArray[np.number] | np.number = det(np.stack([*o, b, d], axis=-2))
+    ad: npt.NDArray[np.number] | np.number = det(np.stack([*o, a, d], axis=-2))
+    bc: npt.NDArray[np.number] | np.number = det(np.stack([*o, b, c], axis=-2))
 
     with np.errstate(divide="ignore", invalid="ignore"):
         return ac * bd / (ad * bc)
@@ -230,6 +262,18 @@ def angle(*args: PointTensor | LineTensor | PlaneTensor) -> npt.NDArray[np.float
     return np.real(1 / 2j * np.log(crossratio(b, c, I, J, a)))  # type: ignore[arg-type]
 
 
+@overload
+def angle_bisectors(l: Line, m: Line) -> tuple[Line, Line]: ...
+
+
+@overload
+def angle_bisectors(l: LineCollection, m: LineCollection) -> tuple[LineCollection, LineCollection]: ...
+
+
+@overload
+def angle_bisectors(l: LineTensor, m: LineTensor) -> tuple[LineTensor, LineTensor]: ...
+
+
 def angle_bisectors(l: LineTensor, m: LineTensor) -> tuple[LineTensor, LineTensor]:
     """Constructs the angle bisectors of two given lines.
 
@@ -282,10 +326,10 @@ def _point_dist(p: PointTensor, q: PointTensor) -> npt.NDArray[np.float64]:
     else:
         p, q, i, j = np.broadcast_arrays(p.array, q.array, I.array, J.array)  # type: ignore[assignment]
 
-    pqi = det(np.stack([p, q, i], axis=-2))
-    pqj = det(np.stack([p, q, j], axis=-2))
-    pij = det(np.stack([p, i, j], axis=-2))
-    qij = det(np.stack([q, i, j], axis=-2))
+    pqi: npt.NDArray[np.number] | np.number = det(np.stack([p, q, i], axis=-2))
+    pqj: npt.NDArray[np.number] | np.number = det(np.stack([p, q, j], axis=-2))
+    pij: npt.NDArray[np.number] | np.number = det(np.stack([p, i, j], axis=-2))
+    qij: npt.NDArray[np.number] | np.number = det(np.stack([q, i, j], axis=-2))
 
     with np.errstate(divide="ignore", invalid="ignore"):
         return 4 * np.abs(np.sqrt(pqi * pqj) / (pij * qij))
@@ -352,9 +396,25 @@ def dist(
     raise TypeError(f"Unsupported types {type(p)} and {type(q)}.")
 
 
+@overload
+def is_cocircular(a: Point, b: Point, c: Point, d: Point, rtol: float = ..., atol: float = ...) -> np.bool_: ...
+
+
+@overload
+def is_cocircular(
+    a: PointCollection, b: PointCollection, c: PointCollection, d: PointCollection, rtol: float = ..., atol: float = ...
+) -> npt.NDArray[np.bool_]: ...
+
+
+@overload
+def is_cocircular(
+    a: PointTensor, b: PointTensor, c: PointTensor, d: PointTensor, rtol: float = ..., atol: float = ...
+) -> np.bool_ | npt.NDArray[np.bool_]: ...
+
+
 def is_cocircular(
     a: PointTensor, b: PointTensor, c: PointTensor, d: PointTensor, rtol: float = EQ_TOL_REL, atol: float = EQ_TOL_ABS
-) -> npt.NDArray[np.bool_]:
+) -> np.bool_ | npt.NDArray[np.bool_]:
     """Tests whether four points lie on a circle.
 
     Args:
@@ -382,9 +442,31 @@ def is_cocircular(
     return np.isclose(i, j, rtol, atol)
 
 
+@overload
+def is_perpendicular(l: Line | Plane, m: Line | Plane, rtol: float = ..., atol: float = ...) -> np.bool_: ...
+
+
+@overload
+def is_perpendicular(
+    l: LineCollection | PlaneCollection, m: LineTensor | PlaneTensor, rtol: float = ..., atol: float = ...
+) -> npt.NDArray[np.bool_]: ...
+
+
+@overload
+def is_perpendicular(
+    l: LineTensor | PlaneTensor, m: LineCollection | PlaneCollection, rtol: float = ..., atol: float = ...
+) -> npt.NDArray[np.bool_]: ...
+
+
+@overload
+def is_perpendicular(
+    l: LineTensor | PlaneTensor, m: LineTensor | PlaneTensor, rtol: float = ..., atol: float = ...
+) -> np.bool_ | npt.NDArray[np.bool_]: ...
+
+
 def is_perpendicular(
     l: LineTensor | PlaneTensor, m: LineTensor | PlaneTensor, rtol: float = EQ_TOL_REL, atol: float = EQ_TOL_ABS
-) -> npt.NDArray[np.bool_]:
+) -> np.bool_ | npt.NDArray[np.bool_]:
     """Tests whether two lines/planes are perpendicular.
 
     Args:
@@ -439,7 +521,7 @@ def is_coplanar(*args: PointTensor | LineTensor, tol: float = EQ_TOL_ABS) -> npt
 
     """
     n = args[0].dim + 1
-    result = np.isclose(det(np.stack([a.array for a in args[:n]], axis=-2)), 0, atol=tol)
+    result: npt.NDArray[np.bool_] = np.isclose(det(np.stack([a.array for a in args[:n]], axis=-2)), 0, atol=tol)
     if not np.any(result) or len(args) == n:
         return result
     covariant = args[0].tensor_shape[1] > 0

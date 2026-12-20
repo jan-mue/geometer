@@ -10,7 +10,7 @@ from typing_extensions import override
 if TYPE_CHECKING:
     from typing_extensions import Unpack
 
-    from geometer.utils.typing import NDArrayParameters, NumericalScalar, TensorParameters
+    from geometer.utils.typing import DTypeT, NDArrayParameters, NumericalScalar, ShapeT, TensorParameters
 
 from geometer.base import (
     EQ_TOL_ABS,
@@ -148,10 +148,6 @@ def _join_meet_duality(
         return LineCollection.from_tensor(result)
 
     raise RuntimeError(f"Unexpected tensor of type {result.tensor_shape}")
-
-
-ShapeT = TypeVar("ShapeT", bound=tuple[int, ...])
-DTypeT = TypeVar("DTypeT", bound=np.dtype)
 
 
 def _divide_by_power_of_two(
@@ -386,7 +382,7 @@ class PointLikeTensor(ProjectiveTensor, ABC):
             raise ValueError(f"Expected tensor of type (1, 0), but is {self.tensor_shape}")
 
     @staticmethod
-    def _normalize_array(array: np.ndarray) -> np.ndarray:
+    def _normalize_array(array: np.ndarray) -> npt.NDArray[np.number]:
         z = array[..., -1, None]
         isinf = np.isclose(z, 0, atol=EQ_TOL_ABS)
         if np.all(isinf | (z == 1)):

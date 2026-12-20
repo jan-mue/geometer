@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from geometer.utils import adjugate, det, inv, is_multiple, null_space, orth, roots
+from geometer.utils import adjugate, det, inv, is_multiple, matmul, null_space, orth, roots
 
 
 def test_is_multiple() -> None:
@@ -52,6 +52,10 @@ def test_det(rng: np.random.Generator) -> None:
 
     matrices = rng.random((64, 3, 3))
     assert np.allclose(np.linalg.det(matrices), det(matrices))
+
+
+def test_matmul() -> None:
+    assert matmul(np.array([1, 2]), np.array([3, 4])) == 11
 
 
 def test_inv(rng: np.random.Generator) -> None:

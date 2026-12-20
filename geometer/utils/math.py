@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 from numbers import Number
-from typing import TYPE_CHECKING, Literal, TypedDict
+from typing import TYPE_CHECKING, Literal, TypedDict, overload
 
 import numpy as np
 import numpy.typing as npt
@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
     from typing_extensions import Unpack
 
-    from geometer.utils.typing import NumericalDType, NumericalScalar
+    from geometer.utils.typing import NumericalDType, NumericalScalar, ScalarT, Shape2T, Shape3T, ShapeT
 
 
 def is_numerical_scalar(element: npt.ArrayLike) -> TypeGuard[NumericalScalar]:
@@ -165,6 +165,14 @@ def _minor_indices(n: int, m: int) -> npt.NDArray[np.int_]:
     return np.stack(minors, axis=1)
 
 
+@overload
+def adjugate(A: np.ndarray[ShapeT, np.dtype[ScalarT]]) -> np.ndarray[ShapeT, np.dtype[ScalarT]]: ...
+
+
+@overload
+def adjugate(A: npt.ArrayLike) -> npt.NDArray[np.number]: ...
+
+
 def adjugate(A: npt.ArrayLike) -> npt.NDArray[np.number]:
     r"""Calculates the adjugate matrix of A.
 
@@ -204,7 +212,7 @@ def adjugate(A: npt.ArrayLike) -> npt.NDArray[np.number]:
     if n >= 5 or A.size >= n * n * 64:
         indices = _minor_indices(n, n)
         minors = A[..., indices[0], indices[1]]
-        result = det(minors).reshape(A.shape)  # type: ignore[assignment]
+        result = det(minors).reshape(A.shape)
         result = np.swapaxes(result, -1, -2)
         result[..., 1::2, ::2] *= -1
         result[..., ::2, 1::2] *= -1
@@ -217,7 +225,25 @@ def adjugate(A: npt.ArrayLike) -> npt.NDArray[np.number]:
     tensors = [Tensor(A, tensor_rank=2, copy=None) for _ in range(n - 1)]
     diagram = TensorDiagram(*[(t, e1) for t in tensors], *[(t, e2) for t in tensors])
 
-    return np.swapaxes(diagram.calculate().array, -1, -2) / math.factorial(n - 1)  # type: ignore[operator]
+    return np.asarray(
+        np.swapaxes(diagram.calculate().array, -1, -2) / math.factorial(n - 1)  # type: ignore[operator]
+    )
+
+
+@overload
+def det(A: np.ndarray[tuple[int, int], np.dtype[ScalarT]]) -> ScalarT: ...
+
+
+@overload
+def det(A: np.ndarray[Shape3T, np.dtype[ScalarT]]) -> np.ndarray[tuple[int, ...], np.dtype[ScalarT]]: ...
+
+
+@overload
+def det(A: np.ndarray[ShapeT, np.dtype[ScalarT]]) -> np.ndarray[tuple[int, ...], np.dtype[ScalarT]] | ScalarT: ...
+
+
+@overload
+def det(A: npt.ArrayLike) -> npt.NDArray[np.number] | np.number: ...
 
 
 def det(A: npt.ArrayLike) -> npt.NDArray[np.number] | np.number:
@@ -234,11 +260,11 @@ def det(A: npt.ArrayLike) -> npt.NDArray[np.number] | np.number:
     _assert_square_matrix(A)
     n = A.shape[-1]
 
+    result: npt.NDArray[np.number] | np.number
     if n == 2:
-        return A[..., 0, 0] * A[..., 1, 1] - A[..., 1, 0] * A[..., 0, 1]
-
-    if n == 3 and A.size >= 9 * 64:
-        return (
+        result = A[..., 0, 0] * A[..., 1, 1] - A[..., 1, 0] * A[..., 0, 1]
+    elif n == 3 and A.size >= 9 * 64:
+        result = (
             A[..., 0, 0] * A[..., 1, 1] * A[..., 2, 2]
             + A[..., 0, 1] * A[..., 1, 2] * A[..., 2, 0]
             + A[..., 0, 2] * A[..., 1, 0] * A[..., 2, 1]
@@ -246,8 +272,18 @@ def det(A: npt.ArrayLike) -> npt.NDArray[np.number] | np.number:
             - A[..., 2, 1] * A[..., 1, 2] * A[..., 0, 0]
             - A[..., 2, 2] * A[..., 1, 0] * A[..., 0, 1]
         )
+    else:
+        result = np.linalg.det(A)
 
-    return np.linalg.det(A)
+    return result
+
+
+@overload
+def inv(A: np.ndarray[ShapeT, np.dtype[ScalarT]]) -> np.ndarray[ShapeT, np.dtype[ScalarT]]: ...
+
+
+@overload
+def inv(A: npt.ArrayLike) -> npt.NDArray[np.number]: ...
 
 
 def inv(A: npt.ArrayLike) -> npt.NDArray[np.number]:
@@ -260,19 +296,30 @@ def inv(A: npt.ArrayLike) -> npt.NDArray[np.number]:
         (..., M, M) The inverse of A.
 
     """
-    A = np.asarray(A)
-    _assert_square_matrix(A)
-    n = A.shape[-1]
+    matrix: npt.NDArray[np.number | np.bool_] = np.asarray(A)
+    _assert_square_matrix(matrix)
+    n = matrix.shape[-1]
 
-    if n <= 4 and A.size >= n * n * 64:
-        d = det(A)
+    if n <= 4 and matrix.size >= n * n * 64:
+        d = det(matrix)
 
         if np.any(d == 0):
             raise np.linalg.LinAlgError("Singular matrix")
 
-        return adjugate(A) / d[..., None, None]  # type: ignore[index]
+        d = np.asarray(d)
+        return adjugate(matrix) / d[..., None, None]
 
-    return np.linalg.inv(A)
+    return np.linalg.inv(matrix)
+
+
+@overload
+def null_space(
+    A: np.ndarray[ShapeT, np.dtype[ScalarT]], dim: int | None = None
+) -> np.ndarray[tuple[int, ...], np.dtype[ScalarT]]: ...
+
+
+@overload
+def null_space(A: npt.ArrayLike, dim: int | None = None) -> npt.NDArray[np.number]: ...
 
 
 def null_space(A: npt.ArrayLike, dim: int | None = None) -> npt.NDArray[np.number]:
@@ -300,6 +347,16 @@ def null_space(A: npt.ArrayLike, dim: int | None = None) -> npt.NDArray[np.numbe
 
     Q = np.swapaxes(vh[..., -dim:, :], -1, -2).conj()
     return Q
+
+
+@overload
+def orth(
+    A: np.ndarray[ShapeT, np.dtype[ScalarT]], dim: int | None = None
+) -> np.ndarray[tuple[int, ...], np.dtype[ScalarT]]: ...
+
+
+@overload
+def orth(A: npt.ArrayLike, dim: int | None = None) -> npt.NDArray[np.number]: ...
 
 
 def orth(A: npt.ArrayLike, dim: int | None = None) -> npt.NDArray[np.number]:
@@ -342,6 +399,46 @@ class UFuncParameters(TypedDict, total=False):
     subok: bool
 
 
+@overload
+def matmul(
+    a: np.ndarray[tuple[int], np.dtype[ScalarT]],
+    b: np.ndarray[tuple[int], np.dtype[ScalarT]],
+    transpose_a: bool = False,
+    transpose_b: bool = False,
+    adjoint_a: bool = False,
+    adjoint_b: bool = False,
+    out: None = None,
+    **kwargs: Unpack[UFuncParameters],
+) -> ScalarT: ...
+
+
+@overload
+def matmul(
+    a: np.ndarray[Shape2T, np.dtype[ScalarT]],
+    b: np.ndarray[Shape2T, np.dtype[ScalarT]],
+    transpose_a: Literal[False] = False,
+    transpose_b: Literal[False] = False,
+    adjoint_a: Literal[False] = False,
+    adjoint_b: Literal[False] = False,
+    out: None = None,
+    **kwargs: Unpack[UFuncParameters],
+) -> np.ndarray[Shape2T, np.dtype[ScalarT]]: ...
+
+
+@overload
+def matmul(
+    a: np.ndarray[ShapeT, np.dtype[ScalarT]],
+    b: npt.ArrayLike,
+    transpose_a: bool = False,
+    transpose_b: bool = False,
+    adjoint_a: bool = False,
+    adjoint_b: bool = False,
+    out: np.ndarray | None = None,
+    **kwargs: Unpack[UFuncParameters],
+) -> np.ndarray[tuple[int, ...], np.dtype[ScalarT]] | ScalarT: ...
+
+
+@overload
 def matmul(
     a: npt.ArrayLike,
     b: npt.ArrayLike,
@@ -351,7 +448,19 @@ def matmul(
     adjoint_b: bool = False,
     out: np.ndarray | None = None,
     **kwargs: Unpack[UFuncParameters],
-) -> npt.NDArray[np.number]:
+) -> npt.NDArray[np.number] | np.number | np.bool_: ...
+
+
+def matmul(
+    a: npt.ArrayLike,
+    b: npt.ArrayLike,
+    transpose_a: bool = False,
+    transpose_b: bool = False,
+    adjoint_a: bool = False,
+    adjoint_b: bool = False,
+    out: np.ndarray | None = None,
+    **kwargs: Unpack[UFuncParameters],
+) -> npt.NDArray[np.number] | np.number | np.bool_:
     """Matrix product of two arrays.
 
     Args:
@@ -377,7 +486,32 @@ def matmul(
         a = np.swapaxes(a, -1, -2)
     if transpose_b:
         b = np.swapaxes(b, -1, -2)
-    return np.matmul(a, b, out=out, **kwargs)  # type: ignore[call-overload]
+    result = np.matmul(a, b, out=out, **kwargs)  # type: ignore[call-overload]
+    if isinstance(result, (np.number, np.bool_)):
+        return result
+    return np.asarray(result)
+
+
+@overload
+def matvec(
+    a: np.ndarray[ShapeT, np.dtype[ScalarT]],
+    b: npt.ArrayLike,
+    transpose_a: bool = False,
+    adjoint_a: bool = False,
+    out: np.ndarray | None = None,
+    **kwargs: Unpack[UFuncParameters],
+) -> np.ndarray[tuple[int, ...], np.dtype[ScalarT]]: ...
+
+
+@overload
+def matvec(
+    a: npt.ArrayLike,
+    b: npt.ArrayLike,
+    transpose_a: bool = False,
+    adjoint_a: bool = False,
+    out: np.ndarray | None = None,
+    **kwargs: Unpack[UFuncParameters],
+) -> npt.NDArray[np.number]: ...
 
 
 def matvec(
@@ -480,6 +614,30 @@ def roots(p: npt.ArrayLike) -> npt.NDArray[np.number]:
         return np.array([x1, x2, x3])
 
 
+@overload
+def outer(
+    a: np.ndarray[ShapeT, np.dtype[ScalarT]],
+    b: npt.ArrayLike,
+    out: None = None,
+    **kwargs: Unpack[UFuncParameters],
+) -> np.ndarray[tuple[int, ...], np.dtype[ScalarT]]: ...
+
+
+@overload
+def outer(
+    a: npt.ArrayLike,
+    b: np.ndarray[ShapeT, np.dtype[ScalarT]],
+    out: None = None,
+    **kwargs: Unpack[UFuncParameters],
+) -> np.ndarray[tuple[int, ...], np.dtype[ScalarT]]: ...
+
+
+@overload
+def outer(
+    a: npt.ArrayLike, b: npt.ArrayLike, out: np.ndarray | None = None, **kwargs: Unpack[UFuncParameters]
+) -> npt.NDArray[np.number]: ...
+
+
 def outer(
     a: npt.ArrayLike, b: npt.ArrayLike, out: np.ndarray | None = None, **kwargs: Unpack[UFuncParameters]
 ) -> npt.NDArray[np.number]:
@@ -495,4 +653,6 @@ def outer(
 
     """
     a, b = np.asarray(a), np.asarray(b)
-    return np.multiply(a[..., None], b[..., None, :], out=out, **kwargs)  # type: ignore[call-overload]
+    return np.asarray(
+        np.multiply(a[..., None], b[..., None, :], out=out, **kwargs)  # type: ignore[call-overload]
+    )
