@@ -328,6 +328,18 @@ class TestRegularPolygon:
         assert np.isclose(p.radius, 1)
         assert np.isclose(p.inradius, np.cos(np.pi / 6))
 
+    def test_center_away_from_origin(self) -> None:
+        p = RegularPolygon(Point(2, 3), 1, 6)
+
+        assert p.center == Point(2, 3)
+        assert np.isclose(p.radius, 1)
+        assert np.isclose(p.inradius, np.cos(np.pi / 6))
+
+        p = RegularPolygon(Point(1, 1, 1), 2, 4, axis=Point(0, 0, 1))
+
+        assert p.center == Point(1, 1, 1)
+        assert np.isclose(p.radius, 2)
+
     def test_transform(self) -> None:
         p = RegularPolygon(Point(0, 0, 0), 1, 6, axis=Point(0, 0, 1))
         t = translation(1, 1, 0)
