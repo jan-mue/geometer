@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import numpy as np
+import pytest
 
 from geometer import (
     Cuboid,
@@ -43,6 +44,21 @@ def test_polygon_construction_2d(benchmark: BenchmarkFixture) -> None:
 
 def test_regular_polygon_construction(benchmark: BenchmarkFixture) -> None:
     benchmark(RegularPolygon, Point(0, 0), 1, 16)
+
+
+@pytest.fixture
+def polygon() -> RegularPolygon:
+    return RegularPolygon(Point(2, 3), 1, 16)
+
+
+@pytest.mark.benchmark
+def test_regular_polygon_center(polygon: RegularPolygon) -> None:
+    assert polygon.center == Point(2, 3)
+
+
+@pytest.mark.benchmark
+def test_regular_polygon_radius(polygon: RegularPolygon) -> None:
+    assert np.isclose(polygon.radius, 1)
 
 
 def test_polygon_area_2d(benchmark: BenchmarkFixture) -> None:
