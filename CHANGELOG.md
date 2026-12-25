@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.5.0](https://github.com/jan-mue/geometer/compare/v0.4.2...v0.5.0) (2026-12-25)
+
+
+### Features
+
+* Drop support for Python 3.10 ([#690](https://github.com/jan-mue/geometer/issues/690)) ([fe5a55a](https://github.com/jan-mue/geometer/commit/fe5a55a300e3938d905ad614db5f6baae2ed70d1))
+* Drop support for Python 3.9 ([#390](https://github.com/jan-mue/geometer/issues/390)) ([35218ea](https://github.com/jan-mue/geometer/commit/35218ea20df6db6c4c9eb23b79d00961772f560a))
+
+
+### Bug Fixes
+
+* RegularPolygon.center for polygons away from the origin ([#715](https://github.com/jan-mue/geometer/issues/715)) ([6c2f6c5](https://github.com/jan-mue/geometer/commit/6c2f6c53a78872591ab2d8c8a99edce3d54a8097))
+* Update code to use Python 3.10 features ([#392](https://github.com/jan-mue/geometer/issues/392)) ([31c5de2](https://github.com/jan-mue/geometer/commit/31c5de22f5a680c2543819d3f90c2d4815fc4eec))
+
 ## [0.4.2](https://github.com/jan-mue/geometer/compare/v0.4.1...v0.4.2) (2025-10-25)
 
 
