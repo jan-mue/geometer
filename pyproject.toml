@@ -43,7 +43,7 @@ dev = [
     "pytest-codspeed==5.1.0",
 ]
 docs = [
-    "sphinx==8.2.3",
+    "sphinx==9.0.4",
     "sphinx-rtd-theme==3.1.1",
 ]
 
@@ -54,8 +54,11 @@ path = "geometer/version.py"
 packages = [ "geometer" ]
 
 [tool.uv]
+override-dependencies = [
+    # Security-driven floor; override Sphinx's docutils upper bound.
+    "docutils>=0.23.1",
+]
 exclude-newer = "7 days"
-exclude-newer-package.certifi = false
 
 [tool.ruff]
 target-version = "py311"
