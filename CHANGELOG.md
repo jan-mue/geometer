@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/jan-mue/geometer/compare/v0.5.0...v0.5.1) (2026-12-26)
+
+
+### Documentation
+
+* **deps:** override docutils to fix vulnerability in older versions ([#723](https://github.com/jan-mue/geometer/issues/723)) ([13ce749](https://github.com/jan-mue/geometer/commit/13ce74984b165ef8c5a3290f55a5f89151998391))
+
 ## [0.5.0](https://github.com/jan-mue/geometer/compare/v0.4.2...v0.5.0) (2026-12-25)
 
 
