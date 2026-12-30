@@ -578,7 +578,7 @@ class Circle(Ellipse):
         """The normalized Lie coordinates of the circle in R4."""
         m = self.center.normalized_array
         x = m[0] ** 2 + m[1] ** 2 - self.radius**2
-        return cast(np.ndarray, np.array([(1 + x) / 2, (1 - x) / 2, m[0], m[1]]) / self.radius)
+        return np.array([(1 + x) / 2, (1 - x) / 2, m[0], m[1]]) / self.radius
 
     def intersection_angle(self, other: Circle) -> float:
         """Calculates the angle of intersection of two circles using its Lie coordinates.

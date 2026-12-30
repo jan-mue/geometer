@@ -482,7 +482,7 @@ class PolygonTensor(PolytopeTensor):
             direction = np.zeros_like(other.array)
             ind = other.isinf
             direction[ind, 0] = other.array[ind, 1]
-            direction[ind, 1] = np.negative(other.array[ind, 0])
+            direction[ind, 1] = -other.array[ind, 0]
             direction[~ind, 0] = 1
             rays = SegmentCollection(np.stack([other.array, direction], axis=-2), copy=None).expand_dims(-3)
         else:
@@ -510,7 +510,7 @@ class PolygonTensor(PolytopeTensor):
         result = np.sum(result, axis=-1) % 2 == 1
         result |= np.any(edge_points, axis=-1)
 
-        return cast(npt.NDArray[np.bool_], result)
+        return result
 
     def intersect(self, other: LineTensor | SegmentTensor) -> list[PointTensor]:
         """Intersect the polygon with another object.
@@ -533,18 +533,15 @@ class PolygonTensor(PolytopeTensor):
                 if isinstance(other, SegmentTensor):
                     other = cast(SegmentTensor, other[~e.dependent_values])
                 result = cast(PlaneTensor, self._plane[~e.dependent_values]).meet(other._line)
-                points = list(
-                    cast(
-                        PointCollection,
-                        result[
-                            PolygonCollection.from_tensor(self[~e.dependent_values]).contains(result)  # type: ignore[arg-type]
-                            & other.contains(result)
-                        ],
-                    )
+                points = list(  # type: ignore[call-overload]
+                    result[
+                        PolygonCollection.from_tensor(self[~e.dependent_values]).contains(result)  # type: ignore[arg-type]
+                        & other.contains(result)
+                    ]
                 )
                 return points
             else:
-                points = list(cast(PointCollection, result[self.contains(result) & other.contains(result)]))
+                points = list(result[self.contains(result) & other.contains(result)])  # type: ignore[call-overload]
                 return points
         try:
             result = self._plane.meet(other)
@@ -552,12 +549,10 @@ class PolygonTensor(PolytopeTensor):
             if other.free_indices > 0:
                 other = cast(LineTensor | SegmentTensor, other[~e.dependent_values])
             result = cast(PlaneTensor, self._plane[~e.dependent_values]).meet(other)  # type: ignore[arg-type]
-            points = list(
-                cast(PointCollection, result[PolygonCollection.from_tensor(self[~e.dependent_values]).contains(result)])  # type: ignore[arg-type]
-            )
+            points = list(result[PolygonCollection.from_tensor(self[~e.dependent_values]).contains(result)])  # type: ignore[arg-type, call-overload]
             return points
         else:
-            points = list(cast(PointCollection, result[self.contains(result)]))
+            points = list(result[self.contains(result)])  # type: ignore[call-overload]
             return points
 
     def _normalized_projection(self) -> NumericalArray:

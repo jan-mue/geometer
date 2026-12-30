@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 from numbers import Number
-from typing import TYPE_CHECKING, Literal, TypedDict, cast, overload
+from typing import TYPE_CHECKING, Literal, TypedDict, overload
 
 import numpy as np
 import numpy.typing as npt
@@ -216,7 +216,7 @@ def adjugate(A: npt.ArrayLike) -> npt.NDArray[np.number]:
         result = np.swapaxes(result, -1, -2)
         result[..., 1::2, ::2] *= -1
         result[..., ::2, 1::2] *= -1
-        return cast(npt.NDArray[np.number], result)
+        return result
 
     from geometer.base import LeviCivitaTensor, Tensor, TensorDiagram  # noqa: PLC0415
 
@@ -275,7 +275,7 @@ def det(A: npt.ArrayLike) -> npt.NDArray[np.number] | np.number:
     else:
         result = np.linalg.det(A)
 
-    return cast(npt.NDArray[np.number] | np.number, result)
+    return result
 
 
 @overload
