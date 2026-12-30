@@ -54,6 +54,7 @@ path = "geometer/version.py"
 packages = [ "geometer" ]
 
 [tool.uv]
+dependency-groups.docs = { requires-python = ">=3.13" }
 override-dependencies = [
     # Security-driven floor; override Sphinx's docutils upper bound.
     "docutils>=0.23.1",
