@@ -848,11 +848,11 @@ class LineTensor(SubspaceTensor, ABC):
         result = np.zeros_like(self.array)
         result[z_zero, 2] = 1
 
-        result[~y_zero & ~z_zero, 1] = -self.array[~y_zero & ~z_zero, 2]
+        result[~y_zero & ~z_zero, 1] = np.negative(self.array[~y_zero & ~z_zero, 2])
         result[~y_zero & ~z_zero, 2] = self.array[~y_zero & ~z_zero, 1]
 
         result[y_zero & ~z_zero, 0] = self.array[y_zero & ~z_zero, 2]
-        result[y_zero & ~z_zero, 2] = -self.array[y_zero & ~z_zero, 0]
+        result[y_zero & ~z_zero, 2] = np.negative(self.array[y_zero & ~z_zero, 0])
 
         return PointCollection.from_array(result)
 
@@ -869,7 +869,7 @@ class LineTensor(SubspaceTensor, ABC):
         result[x_zero & y_zero, 1] = 1
 
         result[~(x_zero & y_zero), 0] = self.array[~(x_zero & y_zero), 1]
-        result[~(x_zero & y_zero), 1] = -self.array[~(x_zero & y_zero), 0]
+        result[~(x_zero & y_zero), 1] = np.negative(self.array[~(x_zero & y_zero), 0])
 
         return PointCollection.from_array(result)
 
