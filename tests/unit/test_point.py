@@ -99,6 +99,7 @@ class Test2D:
         assert Point(1, -2).isreal
         assert Point(0, 0).isreal
         assert Point([1, -2, 0]).isreal
+        assert Point([1j, -2j, 0]).isreal
         assert not Point([1j, -2, 0]).isreal
         assert not I.isreal
         assert not J.isreal
@@ -361,3 +362,5 @@ class TestCollections:
     def test_isreal(self) -> None:
         assert np.all(PointCollection([(1, -2, 1), (0, 0, 1), (1, -2, 0)]).isreal)
         assert np.all(~PointCollection([Point([1j, -2, 0]), I, J]).isreal)
+        points = PointCollection([Point([1j, -2j, 0]), Point([1j, -2j, 1j]), I])
+        assert np.array_equal(points.isreal, [True, True, False])

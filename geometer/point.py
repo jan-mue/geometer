@@ -528,9 +528,12 @@ class PointTensor(PointLikeTensor, ABC):
         return np.isclose(self.array[..., -1], 0, atol=EQ_TOL_ABS)
 
     @property
-    def isreal(self) -> npt.NDArray[np.bool_]:
+    def isreal(self) -> np.bool_ | npt.NDArray[np.bool_]:
         """Boolean array that indicates which points are real."""
-        return np.all(np.isreal(self.normalized_array), axis=-1)
+        if np.isrealobj(self.array):
+            return np.all(np.isreal(self.array), axis=-1)
+        # Conjugation fixes a real projective point up to scale, even at infinity.
+        return is_multiple(self.array, self.array.conj(), axis=-1, atol=EQ_TOL_ABS, rtol=EQ_TOL_REL)
 
 
 class Point(PointTensor, BoundTensor):
