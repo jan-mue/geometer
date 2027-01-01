@@ -269,6 +269,14 @@ class TestPolygon:
 
 
 class TestTriangle:
+    def test_contains_3d(self) -> None:
+        triangle = Triangle(Point(0, 0, 1), Point(1, 0, 0), Point(0, 1, 0))
+        p = Point(0.25, 0.25, 0.5)
+        assert triangle.contains(p)
+        points = PointCollection([p, Point(1, 0, 0), Point(0, 0, 0), Point(1, 1, -1)])
+        assert np.array_equal(triangle.contains(points), [True, True, False, False])
+        assert triangle.intersect(Line(p, Point(0, 0, 0))) == [p]
+
     def test_contains(self) -> None:
         a = Point(0, 0)
         b = Point(0, 2)
