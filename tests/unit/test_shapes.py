@@ -121,6 +121,16 @@ class TestSegment:
 
 
 class TestPolygon:
+    def test_intersect_coplanar_lines(self) -> None:
+        face = Polygon(Point(0, 0, 0), Point(2, 0, 0), Point(2, 2, 0), Point(0, 2, 0))
+        p = Point(1, 1, 0)
+        coplanar = Line(p, Point(0, 1, 0))
+        crossing = Line(p, Point(1, 1, 1))
+        assert face.intersect(coplanar) == []
+        assert face.intersect(LineCollection([coplanar, crossing])) == [p]
+        segments = SegmentCollection([Segment(p, Point(0, 1, 0)), Segment(p, Point(1, 1, 1))])
+        assert face.intersect(segments) == [p]
+
     def test_equal(self, rng: np.random.Generator) -> None:
         points = rng.random((50, 3))
 

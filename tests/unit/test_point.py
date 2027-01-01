@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from geometer import (
     I,
@@ -17,6 +18,7 @@ from geometer import (
     rotation,
     translation,
 )
+from geometer.exceptions import LinearDependenceError
 
 
 class Test2D:
@@ -236,6 +238,19 @@ class Test3D:
 
 
 class TestCollections:
+    def test_meet_coplanar_lines(self) -> None:
+        plane = Plane(0, 0, 1, 0)
+        p = Point(0, 0, 0)
+        coplanar = Line(p, Point(1, 0, 0))
+        crossing = Line(p, Point(0, 0, 1))
+
+        # Unlike polygon intersection, a direct meet reports dependent inputs.
+        with pytest.raises(LinearDependenceError):
+            plane.meet(coplanar)
+        with pytest.raises(LinearDependenceError) as error:
+            plane.meet(LineCollection([coplanar, crossing]))
+        assert np.array_equal(error.value.dependent_values, [True, False])
+
     def test_join(self) -> None:
         # 2 points
         a = PointCollection([Point(0, 0), Point(0, 1)])
