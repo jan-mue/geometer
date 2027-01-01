@@ -483,6 +483,16 @@ class TestSegmentCollection:
 
 
 class TestPolygonCollection:
+    def test_contains_broadcast(self) -> None:
+        a = Point(0, 0, 0)
+        b, c, d = Point(1, 0, 0), Point(0, 1, 0), Point(0, 0, 1)
+        faces = PolygonCollection([Polygon(a, b, c), Polygon(a, b, d)])
+        p, q = Point(0.25, 0.25, 0), Point(0.25, 0, 0.25)
+        assert np.array_equal(faces.contains(p), [True, False])
+        assert np.array_equal(faces.contains(a), [True, True])
+        points = PointCollection([[p], [q], [Point([0, 0, 1, 0])]])
+        assert np.array_equal(faces.contains(points), [[True, False], [False, True], [False, False]])
+
     def test_intersect(self) -> None:
         polygons = PolygonCollection(
             [
