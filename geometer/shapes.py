@@ -448,9 +448,6 @@ class PolygonTensor(PolytopeTensor):
           - http://paulbourke.net/geometry/polygonmesh/#insidepoly
 
         """
-        if other.shape[0] == 0:
-            return np.empty((0,), dtype=bool)
-
         if self.dim > 2:
             coplanar = self._plane.contains(other)
 
@@ -460,20 +457,22 @@ class PolygonTensor(PolytopeTensor):
             # remove coordinates with the largest absolute value in the normal vector
             i = np.argmax(np.abs(self._plane.array[..., :-1]), axis=-1)
             i = np.where(self._plane.isinf, self.dim, i)
-            i = np.expand_dims(i, -1)
-            s = self.array.shape
-            arr = np.delete(self.array, np.ravel_multi_index((*tuple(np.indices(s[:-1])), i), s))
-            arr = arr.reshape((*s[:-1], -1))
+            coords = np.arange(self.dim)
+            keep = coords + (coords >= i[..., None])
+            vertices = np.take_along_axis(self.array, keep[..., None, :], axis=-1)
+            points = np.broadcast_to(other.array, (*coplanar.shape, self.dim + 1))
+            keep = np.broadcast_to(keep, (*coplanar.shape, self.dim))
+            if np.all(coplanar):
+                projected = PointCollection.from_array(np.take_along_axis(points, keep, axis=-1))
+                return PolygonCollection.from_array(vertices).contains(projected)
 
-            if isinstance(other, Point) and i.ndim == 1:
-                other = Point(np.delete(other.array, i), copy=None)
-            else:
-                s = (*other.shape[:-1], 1, other.shape[-1])
-                other = np.delete(other.array, np.ravel_multi_index((*tuple(np.indices(s[:-1])), i), s))  # type: ignore[assignment]
-                other = PointCollection(other.reshape((*s[:-2], -1)), copy=None)  # type: ignore[attr-defined]
-
-            # TODO: only test coplanar points
-            return coplanar & PolygonCollection.from_array(arr).contains(other)
+            # Only project incident pairs: a non-incident point may even be
+            # the projection center, which has no image in the plane.
+            vertices = np.broadcast_to(vertices, (*coplanar.shape, *vertices.shape[-2:]))
+            projected = PointCollection(np.take_along_axis(points[coplanar], keep[coplanar], axis=-1), copy=None)
+            contained = np.zeros_like(coplanar)
+            contained[coplanar] = PolygonCollection(vertices[coplanar], copy=None).contains(projected)
+            return contained
 
         edges = self.edges
         edge_points = edges.contains(PointCollection(np.expand_dims(other.array, -2), copy=None))
