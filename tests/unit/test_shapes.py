@@ -384,6 +384,14 @@ class TestSimplex:
 
 
 class TestCuboid:
+    def test_intersect_collections(self) -> None:
+        cube = Cuboid(Point(0, 0, 0), Point(1, 0, 0), Point(0, 1, 0), Point(0, 0, 1))
+        a = PointCollection([Point(0.5, 0.5, -1), Point(1, 0, 0.5)])
+        b = PointCollection([Point(0.5, 0.5, 2), Point(2, 0, 0.5)])
+        through = [Point(0.5, 0.5, 0), Point(0.5, 0.5, 1)]
+        assert cube.intersect(a.join(b)) == [*through, Point(0, 0, 0.5), Point(1, 0, 0.5)]
+        assert cube.intersect(SegmentCollection(a, b)) == [*through, Point(1, 0, 0.5)]
+
     def test_intersect(self) -> None:
         a = Point(0, 0, 0)
         b = Point(1, 0, 0)

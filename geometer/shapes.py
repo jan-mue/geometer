@@ -13,6 +13,7 @@ from geometer.base import EQ_TOL_ABS, EQ_TOL_REL, Tensor, TensorCollection
 from geometer.exceptions import IncompatibleShapeError, NotCoplanar
 from geometer.operators import angle, dist, harmonic_set
 from geometer.point import (
+    LineCollection,
     LineTensor,
     Plane,
     PlaneTensor,
@@ -742,9 +743,13 @@ class Polyhedron(Polytope):
             other: The object to intersect the polyhedron with.
 
         Returns:
-            The points of intersection.
+            The distinct intersection points across all inputs and faces.
 
         """
+        if isinstance(other, (LineCollection, SegmentCollection)):
+            # Broadcast each input against all faces, not just the face with
+            # the same index when the collection happens to have that size.
+            other = other.expand_dims(-3)
         return list(distinct(self.faces.intersect(other)))
 
 
