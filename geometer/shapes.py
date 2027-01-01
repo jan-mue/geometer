@@ -676,6 +676,11 @@ class Triangle(Polygon, Simplex):
 
     @override
     def contains(self, other: PointTensor) -> npt.NDArray[np.bool_]:
+        if self.dim > 2:
+            # The brackets below require plane coordinates. Use the polygon
+            # incidence test and project into the supporting plane first.
+            return super().contains(other)
+
         # faster algorithm using barycentric coordinates
 
         # TODO: vectorize
