@@ -1114,25 +1114,23 @@ class PlaneTensor(SubspaceTensor):
         """
         if self.dim != 3:
             raise NotImplementedError(f"Expected dimension 3 but found dimension {self.dim}.")
-        l = self.meet(infty_plane)
-        basis = l.basis_matrix
-        l = LineCollection.from_array(np.cross(basis[..., 0, :-1], basis[..., 1, :-1]))
-        p = l.base_point
-        polars = LineCollection.from_array(p.array)
 
-        from geometer.curve import absolute_conic  # noqa: PLC0415
+        # Reflection is the harmonic homology with axis E and center C:
+        # H = I - 2 C E / E(C). Unlike a complete quadrangle construction,
+        # this also acts on the fixed points of the homology, including C.
+        center = self._pole
+        pairing = (self * center).array
+        if np.any(pairing == 0):
+            raise LinearDependenceError("The pole lies on the reflecting plane.", pairing == 0)
+        ratio = np.divide((self * pt).array, pairing)
+        return PointCollection.from_array(pt.array - 2 * ratio[..., None] * center.array)
 
-        p1, p2 = absolute_conic.intersect(polars)
-        p1 = PointCollection.from_array(np.append(p1.array, np.zeros((*p1.shape[:-1], 1)), axis=-1))
-        p2 = PointCollection.from_array(np.append(p2.array, np.zeros((*p2.shape[:-1], 1)), axis=-1))
-
-        l1 = p1.join(pt)
-        l2 = p2.join(pt)
-        q1 = self.meet(l1)
-        q2 = self.meet(l2)
-        m1 = q1.join(p2)
-        m2 = q2.join(p1)
-        return m1.meet(m2)  # type: ignore[return-value]
+    @property
+    def _pole(self) -> PointTensor:
+        """Pole of the plane's trace at infinity with respect to the absolute conic."""
+        pole = self.array.copy()
+        pole[..., -1] = 0
+        return PointCollection.from_array(pole)
 
     @overload
     def perpendicular(self, through: PointTensor) -> LineTensor: ...
@@ -1156,10 +1154,7 @@ class PlaneTensor(SubspaceTensor):
         if self.dim != 3 and isinstance(through, LineTensor):
             raise NotImplementedError(f"Expected dimension 3 but found dimension {self.dim}.")
 
-        direction_array = self.array[..., :-1]
-        direction_array = np.append(direction_array, np.zeros((*self.shape[:-1], 1), dtype=self.dtype), axis=-1)
-        direction = PointCollection.from_array(direction_array)
-        return through.join(direction)
+        return through.join(self._pole)
 
     @property
     def isinf(self) -> np.bool_ | npt.NDArray[np.bool_]:
