@@ -1114,16 +1114,42 @@ class PlaneTensor(SubspaceTensor):
         """
         if self.dim != 3:
             raise NotImplementedError(f"Expected dimension 3 but found dimension {self.dim}.")
+        from geometer.curve import absolute_conic  # noqa: PLC0415
 
-        # Reflection is the harmonic homology with axis E and center C:
-        # H = I - 2 C E / E(C). Unlike a complete quadrangle construction,
-        # this also acts on the fixed points of the homology, including C.
-        center = self._pole
-        pairing = (self * center).array
-        if np.any(pairing == 0):
-            raise LinearDependenceError("The pole lies on the reflecting plane.", pairing == 0)
-        ratio = np.divide((self * pt).array, pairing)
-        return PointCollection.from_array(pt.array - 2 * ratio[..., None] * center.array)
+        # The polar of the pole is the trace of the plane at infinity.
+        pole = self._pole
+        if np.any(pole.is_zero()):
+            raise LinearDependenceError("The plane at infinity has no pole.", pole.is_zero())
+        l = LineCollection.from_array(matvec(absolute_conic.array, pole.array[..., :-1]))
+        p = l.base_point
+        polars = LineCollection.from_array(p.array)
+
+        p1, p2 = absolute_conic.intersect(polars)
+        p1 = PointCollection.from_array(np.append(p1.array, np.zeros((*p1.shape[:-1], 1)), axis=-1))
+        p2 = PointCollection.from_array(np.append(p2.array, np.zeros((*p2.shape[:-1], 1)), axis=-1))
+
+        # At infinity the two construction lines can coincide (in particular
+        # for normal incidence). Lift each direction to a finite point on a
+        # line through a fixed point of the reflection.
+        ideal = pt.isinf
+        anchor = None
+        if np.any(ideal):
+            anchor = self.meet(self.perpendicular(Point(0, 0, 0)))
+            pt = PointCollection.from_array(np.where(ideal[..., None], (anchor + pt).array, pt.array))
+
+        l1 = p1.join(pt)
+        l2 = p2.join(pt)
+        q1 = self.meet(l1)
+        q2 = self.meet(l2)
+        m1 = q1.join(p2)
+        m2 = q2.join(p1)
+        image = m1.meet(m2)
+        if anchor is not None:
+            # A finite input can equal the anchor in a mixed collection.
+            lines = join(anchor, image, _check_dependence=False)
+            directions = meet(lines, infty_plane, _check_dependence=False)
+            return PointCollection.from_array(np.where(ideal[..., None], directions.array, image.array))
+        return image  # type: ignore[return-value]
 
     @property
     def _pole(self) -> PointTensor:

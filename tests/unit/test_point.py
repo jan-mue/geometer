@@ -109,9 +109,9 @@ class Test3D:
         plane = Plane(0, 0, 1, -2)
         pole = Point([0, 0, 1, 0])
         assert plane.mirror(pole) == pole
-        points = PointCollection([pole, Point([1, 0, 1, 0]), Point(1, 2, 2), Point(1, 2, 3)])
+        points = PointCollection([pole, Point([1, 0, 1, 0]), Point(0, 0, 2), Point(1, 2, 3)])
         images = plane.mirror(points)
-        assert images == PointCollection([pole, Point([1, 0, -1, 0]), Point(1, 2, 2), Point(1, 2, 1)])
+        assert images == PointCollection([pole, Point([1, 0, -1, 0]), Point(0, 0, 2), Point(1, 2, 1)])
         assert plane.mirror(images) == points
 
     def test_eq(self) -> None:
