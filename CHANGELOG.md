@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.5.1](https://github.com/jan-mue/geometer/compare/v0.5.0...v0.5.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* recognize real projective points at infinity up to complex scale ([#728](https://github.com/jan-mue/geometer/issues/728)) ([a2a29c6](https://github.com/jan-mue/geometer/commit/a2a29c65daa873edb490eb82b41506ba908f753d))
+
+
+### Performance Improvements
+
+* simplify RegularPolygon.center computation ([#722](https://github.com/jan-mue/geometer/issues/722)) ([31c9ea2](https://github.com/jan-mue/geometer/commit/31c9ea283c85c2ed593801957884023f58dedf5e))
+
+
+### Documentation
+
+* **deps:** override docutils to fix vulnerability in older versions ([#723](https://github.com/jan-mue/geometer/issues/723)) ([13ce749](https://github.com/jan-mue/geometer/commit/13ce74984b165ef8c5a3290f55a5f89151998391))
+
 ## [0.5.0](https://github.com/jan-mue/geometer/compare/v0.4.2...v0.5.0) (2026-12-25)
 
 
