@@ -10,7 +10,7 @@ import numpy.typing as npt
 from typing_extensions import override
 
 from geometer.base import EQ_TOL_ABS, EQ_TOL_REL, Tensor, TensorCollection
-from geometer.exceptions import IncompatibleShapeError, LinearDependenceError, NotCoplanar
+from geometer.exceptions import IncompatibleShapeError, NotCoplanar
 from geometer.operators import angle, dist, harmonic_set
 from geometer.point import (
     LineTensor,
@@ -525,35 +525,23 @@ class PolygonTensor(PolytopeTensor):
         if self.dim == 2:
             return list(distinct(self.edges.intersect(other)))
 
-        points: list[PointTensor]
+        # A coplanar line has no isolated meet. Mask those entries on the
+        # broadcast result rather than indexing either input with the mask.
+        line = other._line if isinstance(other, SegmentTensor) else other
+        result = meet(self._plane, line, _check_dependence=False, _normalize_result=False)
+        valid = ~result.is_zero()
+        if not np.any(valid):
+            return []
+        if not np.all(valid):
+            # The zero tensor is not a point. Use a vertex as a placeholder
+            # so the containment test can still construct its auxiliary rays.
+            result = PointCollection(np.where(valid[..., None], result.array, self.array[..., 0, :]), copy=None)
+        valid &= self.contains(result)
         if isinstance(other, SegmentTensor):
-            try:
-                result = self._plane.meet(other._line)
-            except LinearDependenceError as e:
-                if isinstance(other, SegmentTensor):
-                    other = cast(SegmentTensor, other[~e.dependent_values])
-                result = cast(PlaneTensor, self._plane[~e.dependent_values]).meet(other._line)
-                points = list(  # type: ignore[call-overload]
-                    result[
-                        PolygonCollection.from_tensor(self[~e.dependent_values]).contains(result)  # type: ignore[arg-type]
-                        & other.contains(result)
-                    ]
-                )
-                return points
-            else:
-                points = list(result[self.contains(result) & other.contains(result)])  # type: ignore[call-overload]
-                return points
-        try:
-            result = self._plane.meet(other)
-        except LinearDependenceError as e:
-            if other.free_indices > 0:
-                other = cast(LineTensor | SegmentTensor, other[~e.dependent_values])
-            result = cast(PlaneTensor, self._plane[~e.dependent_values]).meet(other)  # type: ignore[arg-type]
-            points = list(result[PolygonCollection.from_tensor(self[~e.dependent_values]).contains(result)])  # type: ignore[arg-type, call-overload]
-            return points
-        else:
-            points = list(result[self.contains(result)])  # type: ignore[call-overload]
-            return points
+            valid &= other.contains(result)
+        if result.free_indices > 0:
+            return list(PointCollection(result.array[valid], copy=None))
+        return [result] if valid else []
 
     def _normalized_projection(self) -> NumericalArray:
         points = self.array
