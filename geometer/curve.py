@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 from abc import ABC
 from itertools import combinations
-from typing import TYPE_CHECKING, cast, overload
+from typing import TYPE_CHECKING, ClassVar, Self, cast, overload
 
 import numpy as np
 import numpy.typing as npt
@@ -18,8 +18,9 @@ from geometer.base import (
     Tensor,
     TensorCollection,
     TensorDiagram,
+    TensorT,
 )
-from geometer.exceptions import IncidenceError, NotReducible
+from geometer.exceptions import IncidenceError, LinearDependenceError, NotReducible
 from geometer.point import (
     I,
     J,
@@ -38,11 +39,265 @@ from geometer.point import (
 )
 from geometer.transformation import rotation, translation
 from geometer.utils import adjugate, det, hat_matrix, inv, is_multiple, matmul, matvec, outer, roots
+from geometer.utils.polynomial import (
+    coefficients_to_tensor,
+    homogeneous_control,
+    implicitize,
+    intersect_curves,
+    polynomial_to_tensor,
+    tensor_to_polynomial,
+)
 
 if TYPE_CHECKING:
     from typing_extensions import Unpack
 
-    from geometer.utils.typing import NDArrayParameters, QuadricParameters, TensorParameters
+    from geometer.utils.typing import NDArrayParameters, QuadricParameters, TensorIndex, TensorParameters
+
+
+class _AlgebraicTensor(ProjectiveTensor, ABC):
+    _coordinates: ClassVar[int]
+
+    def __init__(
+        self, array: Tensor | npt.ArrayLike, degree: int | None = None, **kwargs: Unpack[NDArrayParameters]
+    ) -> None:
+        if isinstance(array, Tensor):
+            if degree is None:
+                degree = array.rank - array.free_indices
+            array = array.array
+        if degree is None:
+            degree = np.ndim(array) - int(isinstance(self, TensorCollection))
+        if degree < 1:
+            raise ValueError("Expected a positive degree.")
+        super().__init__(array, tensor_rank=degree, covariant=False, **kwargs)
+        if self.shape[-degree:] != (self._coordinates,) * degree:
+            raise ValueError(f"Expected {degree} axes of length {self._coordinates}.")
+        if any(not np.allclose(self.array, self.array.swapaxes(-i, -i - 1)) for i in range(1, degree)):
+            raise ValueError("Expected a symmetric tensor.")
+
+    @property
+    def degree(self) -> int:
+        """The degree of the defining homogeneous form."""
+        return self.rank - self.free_indices
+
+    @classmethod
+    def from_polynomial(cls, coefficients: npt.ArrayLike, degree: int | None = None) -> Self:
+        """Build from ascending power coefficients, homogenizing in the last variable.
+
+        Supply three power axes for curves or four for surfaces. Leading axes
+        index collections. Pass degree to homogenize to a higher common order.
+        """
+        a = polynomial_to_tensor(coefficients, cls._coordinates, degree)
+        return cls(a, degree=a.ndim - (np.ndim(coefficients) - cls._coordinates), copy=False)
+
+    @property
+    def polynomial(self) -> np.ndarray:
+        """The homogeneous coefficients, indexed by exponents in coordinate order."""
+        return tensor_to_polynomial(self.array, self.degree)
+
+    @classmethod
+    def from_bezier(cls, control_points: npt.ArrayLike, degree: int) -> Self:
+        """Implicitize a Bézier curve or patch of known implicit degree.
+
+        Supply (..., m, 2) or (..., m, n, 3) Cartesian control points, or
+        homogeneous coordinates with one extra component for rational data.
+        The result extends beyond the parameter domain. Requires a unique
+        numerical null vector. Dense tensors are intended for low degrees.
+        """
+        p = homogeneous_control(control_points, cls._coordinates)
+        powers, kernel = implicitize(p, degree)
+        if kernel.shape[-1] != 1:
+            raise ValueError("No unique implicit polynomial at this degree.")
+        return cls(coefficients_to_tensor(powers, kernel[..., 0]), degree=degree, copy=False)
+
+    def gradient(self, at: PointTensor) -> np.ndarray:
+        """Evaluate the homogeneous gradient by contracting all but one index."""
+        if at.dim != self.dim:
+            raise ValueError("Point and polynomial dimensions do not match.")
+        if self.degree == 1:
+            return np.broadcast_to(self.array, np.broadcast_shapes(self.shape, at.shape))
+        diagram = TensorDiagram(*[(at.copy(), self) for _ in range(self.degree - 1)])
+        return self.degree * diagram.calculate().array
+
+    def _tangent(self, at: PointTensor) -> np.ndarray:
+        gradient = self.gradient(at)
+        scale = np.max(np.abs(self.array), axis=tuple(range(-self.degree, 0)))
+        scale = scale * np.max(np.abs(at.array), axis=-1) ** (self.degree - 1)
+        singular = np.max(np.abs(gradient), axis=-1) <= EQ_TOL_ABS * scale
+        if np.any(singular):
+            raise LinearDependenceError("No unique tangent at a singular point.", singular)
+        return gradient
+
+    def evaluate(self, at: PointTensor) -> np.ndarray:
+        """Evaluate the defining polynomial at homogeneous points."""
+        return np.sum(self.gradient(at) * at.array, axis=-1) / self.degree
+
+    def contains(self, pt: PointTensor, tol: float = EQ_TOL_ABS) -> npt.NDArray[np.bool_]:
+        """Test incidence up to absolute tolerance."""
+        return np.asarray(np.isclose(self.evaluate(pt), 0, atol=tol))
+
+    def _restriction(self, line: LineTensor) -> tuple[np.ndarray, np.ndarray]:
+        if line.dim != self.dim:
+            raise ValueError("Line and polynomial dimensions do not match.")
+        basis = line.basis_matrix
+        # Pull back each tensor index to the two-dimensional span of the line.
+        change = Tensor(basis, tensor_rank=2, covariant=[1], copy=False)
+        diagram = TensorDiagram(*[(change.copy(), self) for _ in range(self.degree)])
+        a = diagram.calculate().array
+        coefficients = tensor_to_polynomial(a, self.degree)
+        return basis, np.diagonal(coefficients[..., ::-1, :], axis1=-2, axis2=-1)
+
+    def intersect(self, other: LineTensor) -> list[Point | PointCollection]:
+        """Intersect with a line, returning degree points counted with multiplicity."""
+        basis, coefficients = self._restriction(other)
+
+        scale = np.max(np.abs(self.array), axis=tuple(range(-self.degree, 0)))
+        tol = np.finfo(coefficients.dtype).eps * self.degree * 32
+        if np.any(np.max(np.abs(coefficients), axis=-1) <= tol * scale):
+            raise IncidenceError("The entire line lies on the hypersurface.")
+        if self.degree == 2:
+            quadric = QuadricCollection.from_array(self.array / scale[..., None, None])
+            if not np.any(quadric.is_degenerate):
+                hits = cast(list[Point | PointCollection], quadric.intersect(other))
+                return hits if len(hits) == 2 else [hits[0], hits[0].copy()]
+
+        def solve(c: np.ndarray) -> np.ndarray:
+            nonzero = np.flatnonzero(np.abs(c) > tol * np.max(np.abs(c)))
+            # Leading zeros are projective roots [1:0].
+            k = nonzero[0]
+            points = np.ones((self.degree, 2), dtype=complex)
+            points[:k, 1] = 0
+            points[k:, 0] = np.roots(c[k:])
+            return points / np.max(np.abs(points), axis=-1, keepdims=True)
+
+        parameters = np.apply_along_axis(solve, -1, coefficients)
+        points = np.real_if_close(parameters @ basis)
+        return [PointCollection.from_array(p) for p in np.moveaxis(points, -2, 0)]
+
+
+class AlgebraicCurveTensor(_AlgebraicTensor):
+    """A symmetric form on the projective plane, optionally batched."""
+
+    _coordinates = 3
+
+    @override
+    def intersect(self, other: LineTensor | AlgebraicCurveTensor) -> list[Point | PointCollection]:
+        """Intersect with a line or another curve, counting multiplicity."""
+        if isinstance(other, LineTensor):
+            return super().intersect(other)
+        if other.degree == 1:
+            return super().intersect(LineCollection.from_array(other.array))
+        if self.degree == 1:
+            return other.intersect(LineCollection.from_array(self.array))
+        points = intersect_curves(self.polynomial, other.polynomial)
+        return [PointCollection.from_array(p) for p in np.moveaxis(points, -2, 0)]
+
+    def tangent(self, at: PointTensor) -> LineTensor:
+        """Return the tangent line at a regular point."""
+        return LineCollection.from_array(self._tangent(at))
+
+    def is_tangent(self, line: LineTensor) -> npt.NDArray[np.bool_]:
+        """Test for a multiple projective intersection using the binary discriminant."""
+        _, c = self._restriction(line)
+        if self.degree == 1:
+            return np.all(np.isclose(c, 0), axis=-1)
+        # The two partial derivatives have a common root iff their Sylvester matrix is singular.
+        n = self.degree - 1
+        dx = c[..., :-1] * np.arange(self.degree, 0, -1)
+        dy = c[..., 1:] * np.arange(1, self.degree + 1)
+        matrix = np.zeros((*c.shape[:-1], 2 * n, 2 * n), dtype=c.dtype)
+        for i in range(n):
+            matrix[..., i, i : i + n + 1] = dx
+            matrix[..., i + n, i : i + n + 1] = dy
+        return np.asarray(np.linalg.matrix_rank(matrix) < 2 * n)
+
+
+class AlgebraicCurve(AlgebraicCurveTensor, BoundTensor):
+    """A plane curve given by a symmetric tensor of shape (3,) * degree."""
+
+
+class _AlgebraicCollection(TensorCollection[TensorT]):
+    @overload
+    def __getitem__(self, index: int | np.int_) -> TensorT: ...
+
+    @overload
+    def __getitem__(self, index: TensorIndex) -> Tensor | np.generic: ...
+
+    @override
+    def __getitem__(self, index: TensorIndex) -> Tensor | np.generic:
+        result = Tensor.__getitem__(self, index)
+        if isinstance(result, Tensor) and result.tensor_shape == self.tensor_shape:
+            return self.from_tensor(result)
+        return result
+
+
+class AlgebraicCurveCollection(AlgebraicCurveTensor, _AlgebraicCollection[AlgebraicCurve]):
+    """Plane curves of equal degree. Specify degree for multiple batch axes."""
+
+    _element_class = AlgebraicCurve
+
+
+class AlgebraicSurfaceTensor(_AlgebraicTensor):
+    """A symmetric form on projective three-space, optionally batched."""
+
+    _coordinates = 4
+
+    def tangent(self, at: PointTensor) -> PlaneTensor:
+        """Return the tangent plane at a regular point."""
+        return PlaneCollection.from_array(self._tangent(at))
+
+
+class AlgebraicSurface(AlgebraicSurfaceTensor, BoundTensor):
+    """A surface given by a symmetric tensor of shape (4,) * degree."""
+
+
+class AlgebraicSurfaceCollection(AlgebraicSurfaceTensor, _AlgebraicCollection[AlgebraicSurface]):
+    """Surfaces of equal degree. Specify degree for multiple batch axes."""
+
+    _element_class = AlgebraicSurface
+
+
+class BezierSurface(Tensor):
+    """A tensor-product Bézier patch with Cartesian or weighted homogeneous control points.
+
+    Supply a rectangular grid of (x, y, z) or (wx, wy, wz, w) coordinates.
+    The two grid axes are free so a transformation acts on every control
+    point without normalizing away its weight.
+    """
+
+    def __init__(self, control_points: npt.ArrayLike) -> None:
+        p = homogeneous_control(control_points, 4)
+        if p.ndim != 3:
+            raise ValueError("Expected one rectangular grid of control points.")
+        super().__init__(p, tensor_rank=1)
+
+    @property
+    def control_points(self) -> np.ndarray:
+        """The homogeneous control net, including weights."""
+        return self.array
+
+    def evaluate(self, u: npt.ArrayLike, v: npt.ArrayLike) -> Point | PointCollection:
+        """Evaluate at broadcast parameter pairs in the closed unit square."""
+
+        def basis(t: np.ndarray, degree: int) -> np.ndarray:
+            return np.stack([math.comb(degree, i) * t**i * (1 - t) ** (degree - i) for i in range(degree + 1)], axis=-1)
+
+        a, b = np.broadcast_arrays(u, v)
+        if not np.all((a >= 0) & (a <= 1) & (b >= 0) & (b <= 1)):
+            raise ValueError("Parameters must lie in the unit square.")
+        points = np.einsum("...i,...j,ijk->...k", basis(a, self.shape[0] - 1), basis(b, self.shape[1] - 1), self.array)
+        return PointCollection.from_array(points)
+
+    def implicitize(self, degree: int | None = None) -> AlgebraicSurface:
+        """Find the supporting surface, searching degrees one through four by default."""
+        if degree is not None:
+            return AlgebraicSurface.from_bezier(self.array, degree)
+        for order in range(1, 5):
+            powers, kernel = implicitize(self.array, order)
+            if kernel.shape[-1] == 1:
+                return AlgebraicSurface(coefficients_to_tensor(powers, kernel[..., 0]), copy=False)
+            if kernel.shape[-1] > 1:
+                break
+        raise ValueError("No unique implicit polynomial of degree at most four.")
 
 
 class QuadricTensor(ProjectiveTensor, ABC):

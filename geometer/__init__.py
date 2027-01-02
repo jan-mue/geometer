@@ -1,4 +1,18 @@
-from geometer.curve import Circle, Cone, Conic, Cylinder, Ellipse, Quadric, QuadricCollection, Sphere
+from geometer.curve import (
+    AlgebraicCurve,
+    AlgebraicCurveCollection,
+    AlgebraicSurface,
+    AlgebraicSurfaceCollection,
+    BezierSurface,
+    Circle,
+    Cone,
+    Conic,
+    Cylinder,
+    Ellipse,
+    Quadric,
+    QuadricCollection,
+    Sphere,
+)
 from geometer.operators import (
     angle,
     angle_bisectors,
