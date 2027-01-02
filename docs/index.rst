@@ -43,6 +43,7 @@ You can install the package directly from PyPI::
    :caption: Contents:
 
    quickstart
+   teapot
    source/modules
 
 

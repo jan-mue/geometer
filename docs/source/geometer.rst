@@ -9,6 +9,9 @@ geometer.utils package
     :undoc-members:
     :show-inheritance:
 
+.. automodule:: geometer.utils.polynomial
+    :members:
+
 geometer.base module
 --------------------
 

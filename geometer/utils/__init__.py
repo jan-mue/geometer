@@ -18,6 +18,7 @@ from geometer.utils.math import (
     outer,
     roots,
 )
+from geometer.utils.polynomial import polyval
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Iterable
